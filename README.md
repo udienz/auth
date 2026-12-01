@@ -89,9 +89,10 @@ The app then uses a standard OIDC library with the issuer
 |---|---|---|---|---|
 | Quranweb (production) | `quranweb` | `https://quranweb.udienz.web.id/api/auth/callback/authentik` | `https://quranweb.udienz.web.id/` | Path confirmed (Better Auth). Uses the verified-email scope mapping below. |
 | Quranweb QA | `quranweb-qa` | `https://quranweb-qa.udienz.web.id/api/auth/callback/authentik`, `http://localhost:3000/api/auth/callback/authentik` | `https://quranweb-qa.udienz.web.id/`, `http://localhost:3000/` | The localhost URIs are for local development and exist only on this app. Uses the verified-email scope mapping below. |
+| Video Engines | `video-engines` | `https://video-engine.udienz.web.id/api/v1/owner/callback` | None | Owner login of the temporary VPS deployment (created 2026-12-01). Scope `openid` only, authorization code grant only. The API accepts one configured `sub`. |
 
-Both use implicit consent, a confidential client, the self-signed signing key (RS256) and the
-scopes `openid email profile`. Clients must use PKCE with `S256`. Client secrets live only in
+All three use implicit consent, a confidential client and the self-signed signing key (RS256). The
+quranweb apps use the scopes `openid email profile`. Clients must use PKCE with `S256`. Client secrets live only in
 each app's server environment, never in git. Update this table whenever an app or redirect URI
 changes.
 
