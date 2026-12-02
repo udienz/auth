@@ -89,7 +89,7 @@ The app then uses a standard OIDC library with the issuer
 |---|---|---|---|---|
 | Quranweb (production) | `quranweb` | `https://quranweb.udienz.web.id/api/auth/callback/authentik` | `https://quranweb.udienz.web.id/` | Path confirmed (Better Auth). Uses the verified-email scope mapping below. |
 | Quranweb QA | `quranweb-qa` | `https://quranweb-qa.udienz.web.id/api/auth/callback/authentik`, `http://localhost:3000/api/auth/callback/authentik` | `https://quranweb-qa.udienz.web.id/`, `http://localhost:3000/` | The localhost URIs are for local development and exist only on this app. Uses the verified-email scope mapping below. |
-| Video Engines | `video-engines` | `https://video-engine.udienz.web.id/api/v1/owner/callback` | None | Owner login of the temporary VPS deployment (created 2026-12-01). Scope `openid` only, authorization code grant only. The API accepts one configured `sub`. |
+| Video Engines | `video-engines` | `https://video-engine.udienz.web.id/api/v1/owner/callback` | None | Owner login of the temporary VPS deployment (created 2026-12-01). Scopes `openid profile` (since 2026-12-02, so the dashboard can show the `name` claim), authorization code grant only. The API accepts one configured `sub`, and only the owner's user may open the app (policy binding, see below). |
 
 All three use implicit consent, a confidential client and the self-signed signing key (RS256). The
 quranweb apps use the scopes `openid email profile`. Clients must use PKCE with `S256`. Client secrets live only in
@@ -100,6 +100,21 @@ A Logout URI (type Logout, matching mode strict) is where authentik sends the re
 through the provider's `end-session` endpoint (RP-initiated logout). authentik 2026.8 honours
 `post_logout_redirect_uri` only for a registered Logout URI and only with `id_token_hint`. With no Logout URI on a
 provider it ignores the parameter, and the reader ends on `https://auth.udienz.web.id/`.
+
+### Restricting an app to one user (Video Engines)
+
+Anyone with a Google account can sign in through the `google` source, and an app with no policy binding
+accepts every such user. quranweb is public on purpose. Video Engines is not: its API refuses any `sub`
+but the owner's, and on 2026-12-02 a user binding was added to its application so authentik stops
+other users earlier and issues them no token. It is one binding of type user, order 0, enabled, not
+negated, on the application `video-engines` (Applications, the application, Policy / Group / User
+Bindings, Bind existing user), pointing at the owner's user. The application's policy engine mode stays
+`any`: with at least one binding, a user who matches none is denied. Checked with authentik's policy
+engine: the owner is allowed, the other Google user and the other internal user are denied. To undo it,
+delete the binding. A new private app needs its own binding.
+
+The Video Engines provider also has the `profile` scope mapping (`authentik default OAuth Mapping:
+OpenID 'profile'`); with only the `openid` mapping the `name` claim is never sent.
 
 ### Sign-in sources and account types
 
