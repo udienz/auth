@@ -18,8 +18,10 @@ else
   contact_en="The contact for questions about your data has not been set up yet."
 fi
 
-rm -rf site
+# Empty site/ in place instead of deleting it: the edge nginx container bind-mounts this directory,
+# and a recreated directory leaves that mount pointing at the deleted one (privacy page 404).
 mkdir -p site
+find site -mindepth 1 -delete
 cp public/index.html public/style.css site/
 sed -e "s|@@CONTACT_ID@@|${contact_id}|" -e "s|@@CONTACT_EN@@|${contact_en}|" \
   public/privacy.html > site/privacy.html
