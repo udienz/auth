@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Runs on the server (piped over SSH by .github/workflows/deploy.yml):
-#   bash -s -- <commit-sha> < scripts/deploy.sh
+# Runs on the server (the Dell 5070), from the checkout in AUTH_DIR:
+#   bash scripts/deploy.sh <commit-sha>
 # The server keeps a checkout of this repository in AUTH_DIR (default /srv/auth) and a
-# `.env` file created by hand (see README). Nothing secret is passed through this script.
+# `.env` file created by hand (see README); `.env` sets COMPOSE_FILE so the Dell override is used.
+# Nothing secret is passed through this script.
 set -euo pipefail
 
 sha="${1:?usage: deploy.sh <commit-sha>}"
@@ -19,7 +20,7 @@ git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main" 
 # Dump the database before touching anything, so a bad upgrade can be undone.
 if docker compose ps --status running --services 2>/dev/null | grep -qx postgresql; then
   mkdir -p backups
-  # </dev/null: this script arrives on stdin (`bash -s`), and docker would swallow the rest of it.
+  # </dev/null: keeps docker from reading this script's stdin if it is ever piped in.
   # shellcheck disable=SC2016  # variables are expanded inside the container
   docker compose exec -T postgresql sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' </dev/null \
     | gzip > "backups/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:7}.sql.gz"
@@ -34,7 +35,8 @@ docker compose up -d --remove-orphans
 
 echo "Waiting for authentik to become ready..."
 for _ in $(seq 1 60); do
-  if curl -fsS -o /dev/null http://127.0.0.1:9000/-/health/ready/; then
+  # No published port on the Dell, so ask authentik itself (the image has no curl).
+  if docker compose exec -T server ak healthcheck </dev/null >/dev/null 2>&1; then
     echo "Deployed $sha"
     docker image prune -f >/dev/null
     exit 0

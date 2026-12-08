@@ -1,0 +1,11 @@
+# Dell overrides: no published port; edge-nginx reaches the server over the shared edge-net network.
+services:
+  server:
+    ports: !reset []
+    networks:
+      default: {}
+      edge-net:
+        aliases: [authentik]
+networks:
+  edge-net:
+    external: true

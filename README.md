@@ -20,7 +20,7 @@ cp .env.example .env            # then fill in PG_PASS and AUTHENTIK_SECRET_KEY
 docker compose up -d
 ```
 
-authentik listens on `127.0.0.1:9000` only. Put a reverse proxy (nginx, Caddy or a Cloudflare
+authentik listens on `127.0.0.1:9000` only (on the Dell it has no published port; see Deploy). Put a reverse proxy (nginx, Caddy or a Cloudflare
 tunnel) in front of it for `auth.udienz.web.id` with TLS. An nginx example (with WebSocket
 support and the certbot steps) is in `deploy/nginx-auth.conf.example`. First setup: open
 `https://auth.udienz.web.id/if/flow/initial-setup/` and create the admin account right away.
@@ -36,29 +36,34 @@ nginx locations are in `deploy/nginx-auth.conf.example`; add them to the live si
 reload nginx. nginx must be able to reach `/srv/auth/site`, so run `chmod o+x /srv/auth` once (it
 allows entering the directory only; its files stay private). Edit `privacy.html` whenever what the service stores or who receives it changes.
 
-## Deploy (GitHub Actions)
+## Deploy (on the Dell)
 
-- **CI** (`ci.yml`, every push to `main` and every PR): validates `docker-compose.yml`, checks that
-  the hardening in `CLAUDE.md` is still there, runs shellcheck, and refuses tracked secrets.
-- **Deploy** (`deploy.yml`): pushing a `v*` tag runs `scripts/deploy.sh` on the server over SSH.
-  Only commits on `main` can be released. Roll back by running the workflow for an older tag.
+authentik runs on the Dell 5070 in `/srv/auth` (since 2026-12-08; before that on the VPS). The Dell
+sits behind CGNAT, so GitHub Actions cannot reach it over SSH and there is no deploy workflow.
 
-```bash
-git tag -a v1.0.0 -m "First release" && git push origin v1.0.0
-```
+- **CI** (`ci.yml`, every push to `main` and every PR): validates `docker-compose.yml` and the Dell
+  override, checks that the hardening in `CLAUDE.md` is still there, runs shellcheck, and refuses
+  tracked secrets.
+- **Deploy** is run by hand on the Dell: `cd /srv/auth && git fetch origin main &&
+  bash scripts/deploy.sh "$(git rev-parse origin/main)"` (or a release tag's commit). It dumps
+  the database to `backups/` first (last 7 kept), pulls the pinned image, restarts the stack and
+  waits for `ak healthcheck`. Roll back by passing an older commit.
+- **Backups**: `scripts/backup.sh` runs daily from `deploy/auth-backup.timer` (last 14 kept in
+  `backups/`). The dumps sit on the same disk as the data, so copy them elsewhere as well.
 
-There is one authentik instance (`/srv/auth`, port 9000) and no separate QA stack: a second one
+There is one authentik instance (`/srv/auth`) and no separate QA stack: a second one
 costs about 1.3 GB of RAM, which the server cannot spare. The hostnames `auth.udienz.web.id` and
 `auth-qa.udienz.web.id` both reach it. Apps register one OIDC application per environment
 (for example quranweb and quranweb-qa), and a Brand per hostname (Customization, Brands) can give
 each its own look. This is not isolation: both hostnames see the same users and configuration.
 Test upgrades on a temporary second stack, and read the release notes first.
 
-One-time server setup: clone this repository to `/srv/auth`, create `.env` there from
-`.env.example`, and add the deploy public key to the SSH user's `authorized_keys`. In GitHub the
-repository secrets are `AUTH_SSH_PRIVATE_KEY`, `AUTH_SSH_KNOWN_HOSTS`, `AUTH_SSH_HOST`,
-`AUTH_SSH_PORT` and `AUTH_SSH_USER`. The script dumps the database to `backups/` first (last 7
-kept), pulls the pinned image, restarts the stack and waits for `/-/health/ready/`.
+One-time server setup on the Dell: clone this repository to `/srv/auth`, create `.env` there from
+`.env.example` and add `COMPOSE_FILE=docker-compose.yml:compose.dell.yaml`, run
+`docker network create edge-net`, and install the units in `deploy/` (`auth-backup.service` and
+`.timer`) under `/etc/systemd/system/`. `compose.dell.yaml` drops the published port: the edge
+nginx reaches the server as `authentik:9000` over `edge-net` (its config is in the workspace repo,
+`docs/dell-edge`).
 
 ## Add Google as a login source
 

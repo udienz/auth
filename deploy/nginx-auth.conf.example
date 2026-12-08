@@ -1,3 +1,5 @@
+# OBSOLETE for the live site (since 2026-12-08 authentik runs on the Dell behind its own edge nginx and
+# a Cloudflare Tunnel). Kept as a reference for running it behind plain nginx on another host.
 # nginx site for authentik (one instance, two hostnames: auth.udienz.web.id and
 # auth-qa.udienz.web.id, both proxied to 127.0.0.1:9000).
 # Install as /etc/nginx/sites-available/auth.udienz.web.id, symlink into sites-enabled, then:

@@ -1,0 +1,10 @@
+[Unit]
+Description=Dump the authentik database
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=mahyuddin
+Environment=AUTH_DIR=/srv/auth
+ExecStart=/srv/auth/scripts/backup.sh

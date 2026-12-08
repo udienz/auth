@@ -20,6 +20,8 @@ jobs:
         run: |
           cp .env.example .env
           PG_PASS=ci AUTHENTIK_SECRET_KEY=ci docker compose config -q
+          docker network create edge-net
+          PG_PASS=ci AUTHENTIK_SECRET_KEY=ci COMPOSE_FILE=docker-compose.yml:compose.dell.yaml docker compose config -q
 
       - name: Check hardening is kept
         run: |
