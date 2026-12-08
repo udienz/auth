@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily authentik database dump
+
+[Timer]
+OnCalendar=*-*-* 02:20:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
