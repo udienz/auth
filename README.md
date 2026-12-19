@@ -96,9 +96,10 @@ The app then uses a standard OIDC library with the issuer
 | Quranweb QA | `quranweb-qa` | `https://quranweb-qa.udienz.web.id/api/auth/callback/authentik`, `http://localhost:3000/api/auth/callback/authentik` | `https://quranweb-qa.udienz.web.id/`, `http://localhost:3000/` | The localhost URIs are for local development and exist only on this app. Uses the verified-email scope mapping below. |
 | Video Engines | `video-engines` | `https://video-engine.udienz.web.id/api/v1/owner/callback` | None | Owner login of the temporary VPS deployment (created 2026-12-01). Scopes `openid profile` (since 2026-12-02, so the dashboard can show the `name` claim), authorization code grant only. The API accepts one configured `sub`, and only the owner's user may open the app (policy binding, see below). |
 | Video Engines Dev | `video-engines-dev` | `https://video-engine-dev.udienz.web.id/api/v1/owner/callback` | None | Owner login of the review stack on the Dell (created 2026-12-09, same settings as `video-engines`: scopes `openid profile`, authorization code grant only, hashed user ID subject). Only the owner's user may open it (one user binding, order 0). |
+| Gatus | `gatus` | `https://gatus.udienz.web.id/authorization-code/callback` | None | Monitoring dashboard on the VPS (created 2026-12-20). Client ID `gatus-dashboard`, scopes `openid email profile`, grant type `authorization_code` only, `sub_mode=hashed_user_id`. Restricted to two users: `udienz@gmail.com` and `mahyuddin.susanto@gmail.com` (user bindings, see below). |
 | 9Router | `9router` | `https://9router.udienz.web.id/api/auth/oidc/callback` | None | Dashboard login of the AI router on the Dell (created 2026-12-15). Client ID `9router-dashboard`, scopes `openid profile email` (default mappings), grant type `authorization_code` only, owner-only (see below). 9Router keeps its password login alongside (`authMode` both). |
 
-All five use implicit consent, a confidential client and the self-signed signing key (RS256). The
+All six use implicit consent, a confidential client and the self-signed signing key (RS256). The
 quranweb apps use the scopes `openid email profile`. Clients must use PKCE with `S256`. Client secrets live only in
 each app's server environment, never in git. Update this table whenever an app or redirect URI
 changes.
@@ -119,6 +120,10 @@ Bindings, Bind existing user), pointing at the owner's user. The application's p
 `any`: with at least one binding, a user who matches none is denied. Checked with authentik's policy
 engine: the owner is allowed, the other Google user and the other internal user are denied. To undo it,
 delete the binding. A new private app needs its own binding. 9Router is private in the same way (bindings for `akadmin` and the owner's Google-linked user, created 2026-12-15), because anyone who signs in through OIDC gets its dashboard, which holds every provider key.
+
+Gatus has the same restriction with two bindings instead of one: the users `udienz@gmail.com`
+and `mahyuddin.susanto@gmail.com`, order 0, enabled, on the application `gatus` (2026-12-20).
+Anyone else stops at authentik and never reaches the dashboard.
 
 The Video Engines provider also has the `profile` scope mapping (`authentik default OAuth Mapping:
 OpenID 'profile'`); with only the `openid` mapping the `name` claim is never sent.
